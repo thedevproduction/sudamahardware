@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#142B45"/>
+  <rect x="4" y="4" width="56" height="56" rx="11" stroke="#C69B55" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Architectural roof / precision miter + hex nut emblem -->
+  <path d="M16 30L32 16L48 30" stroke="#F7F6F2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 29V46H43V29" stroke="#F7F6F2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="32,27 38,30.5 38,37.5 32,41 26,37.5 26,30.5" stroke="#C69B55" stroke-width="2.4" stroke-linejoin="round" fill="none"/>
+  <circle cx="32" cy="34" r="2.2" fill="#C69B55"/>
+</svg>

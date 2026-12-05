@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thedevproduction.github.io/sudamahardware/sitemap.xml
