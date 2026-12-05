@@ -21,6 +21,7 @@
     initProductCatalog();
     initEnquiryForm();
     initBackToTop();
+    initMouseShowroomEffects();
   }
 
   function buildWhatsAppUrl(message) {
@@ -666,10 +667,202 @@
     toggleVisibility();
     window.addEventListener('scroll', toggleVisibility, { passive: true });
 
-    btn.addEventListener('click', () => {
+      btn.addEventListener('click', () => {
       window.scrollTo({
         top: 0,
         behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     11. Gold Silk Trail, Ambient Showroom Lighting & Specular Card Sheen
+     ------------------------------------------------------------------------ */
+  function initMouseShowroomEffects() {
+    if (prefersReducedMotion) return;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!finePointer) return;
+
+    const ambientEl = document.createElement('div');
+    ambientEl.className = 'cursor-ambient';
+    ambientEl.setAttribute('aria-hidden', 'true');
+
+    const canvasEl = document.createElement('canvas');
+    canvasEl.className = 'cursor-canvas';
+    canvasEl.setAttribute('aria-hidden', 'true');
+    const ctx = canvasEl.getContext('2d');
+    const trailPoints = [];
+
+    const resizeCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = Math.floor(window.innerWidth * dpr);
+      canvasEl.height = Math.floor(window.innerHeight * dpr);
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+
+    document.body.appendChild(ambientEl);
+    document.body.appendChild(canvasEl);
+
+    const root = document.documentElement;
+    const heroEl = document.getElementById('hero');
+
+    let targetX = -200;
+    let targetY = -200;
+    let currentX = -200;
+    let currentY = -200;
+    let heroTargetMx = 0;
+    let heroTargetMy = 0;
+    let heroMx = 0;
+    let heroMy = 0;
+    let rafId = null;
+
+    const renderSilkTrail = (now) => {
+      if (!ctx) return false;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      while (trailPoints.length && now - trailPoints[0].t > 420) {
+        trailPoints.shift();
+      }
+      if (trailPoints.length < 2) return false;
+
+      for (let i = 1; i < trailPoints.length; i += 1) {
+        const p0 = trailPoints[i - 1];
+        const p1 = trailPoints[i];
+        const age = (now - p1.t) / 420;
+        const alpha = Math.max(0, 1 - age);
+
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = `rgba(198, 155, 85, ${(alpha * 0.78).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.8, (1 - age) * 4.5);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      const head = trailPoints[trailPoints.length - 1];
+      const headAge = (now - head.t) / 420;
+      if (headAge < 1) {
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, 3.5 * (1 - headAge * 0.5), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(223, 190, 130, ${(1 - headAge).toFixed(3)})`;
+        ctx.fill();
+      }
+      return trailPoints.length > 1;
+    };
+
+    const tick = (now) => {
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      currentX += dx * 0.19;
+      currentY += dy * 0.19;
+
+      root.style.setProperty('--cursor-x', `${currentX.toFixed(1)}px`);
+      root.style.setProperty('--cursor-y', `${currentY.toFixed(1)}px`);
+
+      const silkActive = renderSilkTrail(now);
+
+      let heroMoving = false;
+      if (heroEl) {
+        const hdx = heroTargetMx - heroMx;
+        const hdy = heroTargetMy - heroMy;
+        heroMx += hdx * 0.1;
+        heroMy += hdy * 0.1;
+        heroEl.style.setProperty('--hero-mx', `${heroMx.toFixed(2)}px`);
+        heroEl.style.setProperty('--hero-my', `${heroMy.toFixed(2)}px`);
+        heroMoving = Math.abs(hdx) > 0.05 || Math.abs(hdy) > 0.05;
+      }
+
+      if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15 || heroMoving || silkActive) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const ensureLoop = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener(
+      'mousemove',
+      (event) => {
+        if (!document.body.classList.contains('has-mouse-active')) {
+          document.body.classList.add('has-mouse-active');
+          currentX = event.clientX;
+          currentY = event.clientY;
+        }
+        targetX = event.clientX;
+        targetY = event.clientY;
+
+        trailPoints.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+        if (trailPoints.length > 42) trailPoints.shift();
+
+        if (heroEl) {
+          const rect = heroEl.getBoundingClientRect();
+          if (rect.bottom > 0 && rect.top < window.innerHeight) {
+            const nx = (event.clientX / window.innerWidth - 0.5) * 2;
+            const ny = (event.clientY / window.innerHeight - 0.5) * 2;
+            heroTargetMx = -nx * 14;
+            heroTargetMy = -ny * 9;
+          } else {
+            heroTargetMx = 0;
+            heroTargetMy = 0;
+          }
+        }
+
+        ensureLoop();
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('mouseleave', () => {
+      document.body.classList.remove('has-mouse-active');
+      heroTargetMx = 0;
+      heroTargetMy = 0;
+      ensureLoop();
+    });
+
+    // Specular metallic sheen across showroom cards
+    const sheenSelector =
+      '.category-card, .feature-card, .review-card, .solution-card, .process-card, .catalog-block, .showcase__item, .hero__panel';
+
+    document.addEventListener(
+      'mousemove',
+      (event) => {
+        const card = event.target.closest(sheenSelector);
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--card-x', `${(event.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--card-y', `${(event.clientY - rect.top).toFixed(1)}px`);
+      },
+      { passive: true }
+    );
+
+    // Subtle magnetic pull on primary CTA buttons
+    const magneticButtons = document.querySelectorAll(
+      '.btn--gold, .btn--primary, .btn--whatsapp-nav, .btn--outline-light'
+    );
+    magneticButtons.forEach((btn) => {
+      btn.classList.add('btn--magnetic');
+      btn.addEventListener(
+        'mousemove',
+        (event) => {
+          const rect = btn.getBoundingClientRect();
+          const mx = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
+          const my = ((event.clientY - rect.top) / rect.height - 0.5) * 6;
+          btn.style.setProperty('--mag-x', `${mx.toFixed(1)}px`);
+          btn.style.setProperty('--mag-y', `${my.toFixed(1)}px`);
+        },
+        { passive: true }
+      );
+      btn.addEventListener('mouseleave', () => {
+        btn.style.setProperty('--mag-x', '0px');
+        btn.style.setProperty('--mag-y', '0px');
       });
     });
   }

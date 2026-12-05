@@ -766,9 +766,9 @@ body.is-loading .page-loader {
 
 .hero__media {
   position: absolute;
-  inset: -4% 0;
+  inset: -5% -3%;
   z-index: 0;
-  transform: translate3d(0, var(--hero-parallax), 0);
+  transform: translate3d(var(--hero-mx, 0px), calc(var(--hero-parallax) + var(--hero-my, 0px)), 0);
   will-change: transform;
 }
 
@@ -2792,6 +2792,95 @@ body.is-loading .page-loader {
 }
 
 /* ==========================================================================
+   Mouse-Reactive Showroom Lighting, Specular Sheen & Architectural Reticle
+   ========================================================================== */
+.cursor-ambient,
+.cursor-reticle {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cursor-ambient {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      620px circle at var(--cursor-x, -500px) var(--cursor-y, -500px),
+      rgba(198, 155, 85, 0.11),
+      rgba(36, 91, 145, 0.05) 36%,
+      transparent 70%
+    );
+    transition: opacity 0.4s ease;
+  }
+
+  body.has-mouse-active .cursor-ambient {
+    opacity: 1;
+  }
+
+  /* Gold Silk Trail Canvas */
+  .cursor-canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1695;
+    pointer-events: none;
+  }
+
+  /* Specular Metallic Sheen on Interactive Showroom Cards */
+  .category-card,
+  .feature-card,
+  .review-card,
+  .solution-card,
+  .process-card,
+  .catalog-block,
+  .hero__panel {
+    position: relative;
+  }
+
+  .category-card::after,
+  .feature-card::after,
+  .review-card::after,
+  .solution-card::after,
+  .process-card::after,
+  .catalog-block::after,
+  .hero__panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 4;
+    background: radial-gradient(
+      460px circle at var(--card-x, 50%) var(--card-y, 50%),
+      rgba(198, 155, 85, 0.16),
+      rgba(36, 91, 145, 0.06) 42%,
+      transparent 72%
+    );
+    transition: opacity 0.35s ease;
+  }
+
+  .category-card:hover::after,
+  .feature-card:hover::after,
+  .review-card:hover::after,
+  .solution-card:hover::after,
+  .process-card:hover::after,
+  .catalog-block:hover::after,
+  .hero__panel:hover::after {
+    opacity: 1;
+  }
+
+  .btn--magnetic {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  }
+}
+
+/* ==========================================================================
    Scroll-Triggered Reveal Animations
    ========================================================================== */
 [data-reveal] {
@@ -2824,6 +2913,11 @@ body.is-loading .page-loader {
 
   .hero__media {
     transform: none !important;
+  }
+
+  .cursor-ambient,
+  .cursor-canvas {
+    display: none !important;
   }
 
   .btn,
